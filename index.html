@@ -320,7 +320,8 @@
       }
 
       nodes.calculatedYear.innerText = String(selectedEra.from + eraYear - 1);
-      nodes.calculationHint.innerText = `${selectedEra.from} + ${eraYear} - 1`;
+      nodes.calculationHint.innerText =
+        eraYear === 1 ? "" : `${selectedEra.from} + ${eraYear} - 1`;
 
       nodes.dateDescription.innerText = `${
         data[LANG.JA].eras[selectedEraName]
