@@ -243,6 +243,7 @@
     const numberInJapanese = (num) => {
       if (num === 0) return "零";
       if (num < 0 || num > 9999) return "範囲外";
+      if (num === 1) return "元";
 
       const digits = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
       const units = ["", "十", "百", "千"];
