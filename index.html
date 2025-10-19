@@ -18,7 +18,6 @@
         border: 1px solid blue;
       }
       #lang-fieldset {
-        /* border: 1px solid red; */
         border: none;
         display: flex;
         flex-direction: row;
@@ -73,6 +72,10 @@
         color: darkgray;
         font-size: 0.8rem;
       }
+      #date-description {
+        color: darkgray;
+        font-size: 1.125rem;
+      }
       .select {
         border: 1px solid darkorange;
         padding: 4px;
@@ -84,8 +87,6 @@
     <div id="wrapper">
       <div id="wrapper2">
         <fieldset id="lang-fieldset">
-          <!-- <legend>Язык / Language / 言語:</legend> -->
-
           <div class="lang-wrapper">
             <input
               type="radio"
@@ -147,7 +148,8 @@
             ></select>
             <label for="select-year" id="select-year-label"></label>
           </div>
-          <div id="calculation-hint">123</div>
+          <div id="date-description"></div>
+          <div id="calculation-hint"></div>
           <span id="calculated-year"></span>
         </div>
       </div>
@@ -225,11 +227,12 @@
       year: document.getElementById("select-year"),
       calculatedYear: document.getElementById("calculated-year"),
       calculationHint: document.getElementById("calculation-hint"),
+      dateDescription: document.getElementById("date-description"),
     };
 
     const currentYear = new Date().getFullYear();
-    let selectedEra = null;
-    let selectedLang = null;
+    let selectedEraName = null;
+    let selectedLangCode = null;
 
     const getLanguageNode = () => {
       return [...document.querySelectorAll(".lang")].find(
@@ -269,8 +272,8 @@
         return;
       }
 
-      selectedLang = selectedLangNode.value;
-      var langInfo = data[selectedLang];
+      selectedLangCode = selectedLangNode.value;
+      var langInfo = data[selectedLangCode];
       if (!langInfo) {
         alert("Language info for language was not found");
         return;
@@ -283,7 +286,8 @@
     };
 
     const onEraChanged = (erasSelect) => {
-      selectedEra = eras[erasSelect.value];
+      selectedEraName = erasSelect.value;
+      var selectedEra = eras[selectedEraName];
 
       if (!selectedEra) {
         alert("Era not found");
@@ -298,7 +302,7 @@
         var opt = document.createElement("option");
         opt.value = i;
         opt.innerHTML =
-          selectedLang === LANG.JA ? `${numberInJapanese(i)} (${i})` : i;
+          selectedLangCode === LANG.JA ? `${numberInJapanese(i)} (${i})` : i;
         nodes.year.appendChild(opt);
       }
 
@@ -306,6 +310,7 @@
     };
 
     const onYearChanged = (yearsSelect) => {
+      var selectedEra = eras[selectedEraName];
       var eraYear = +yearsSelect.value;
 
       if (Number.isNaN(eraYear)) {
@@ -315,6 +320,10 @@
 
       nodes.calculatedYear.innerText = String(selectedEra.from + eraYear - 1);
       nodes.calculationHint.innerText = `${selectedEra.from} + ${eraYear} - 1`;
+
+      nodes.dateDescription.innerText = `${
+        data[LANG.JA].eras[selectedEraName]
+      }${numberInJapanese(eraYear)}年`;
     };
 
     const init = () => {
