@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jidai Calc</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-size: 16px;
+        font-family: sans-serif;
+        border: 1px solid blue;
+      }
+      #lang-fieldset {
+        /* border: 1px solid red; */
+        border: none;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+      }
+      #wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+      }
+      #wrapper2 {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+      }
+      #calculated-year {
+        font-size: 2rem;
+        font-weight: bold;
+      }
+      #result-wrapper {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+      }
+      .lang {
+        display: none;
+      }
+      .lang-wrapper {
+        margin: 4px;
+      }
+      .lang-wrapper label {
+        border: 1px solid;
+        background: whitesmoke;
+        padding: 2px;
+        color: #666;
+      }
+      .lang-wrapper label:hover {
+        border: 1px solid orange;
+        background: #efefef;
+        cursor: pointer;
+      }
+      .lang:checked + label {
+        background-color: blanchedalmond;
+        border: 1px solid darkorange;
+      }
+      #calculation-hint {
+        color: darkgray;
+        font-size: 0.8rem;
+      }
+      .select {
+        border: 1px solid darkorange;
+        padding: 4px;
+        background-color: blanchedalmond;
+      }
+    </style>
+  </head>
+  <body onload="init()">
+    <div id="wrapper">
+      <div id="wrapper2">
+        <fieldset id="lang-fieldset">
+          <!-- <legend>Язык / Language / 言語:</legend> -->
+
+          <div class="lang-wrapper">
+            <input
+              type="radio"
+              id="lang-russian"
+              class="lang"
+              value="ru"
+              name="lang"
+              onchange="onLanguageChanged(this)"
+              checked
+            />
+            <label for="lang-russian">Русский</label>
+          </div>
+
+          <div class="lang-wrapper">
+            <input
+              type="radio"
+              id="lang-hepburn"
+              class="lang"
+              onchange="onLanguageChanged(this)"
+              name="lang"
+              value="en"
+            />
+            <label for="lang-hepburn">English</label>
+          </div>
+
+          <div class="lang-wrapper">
+            <input
+              type="radio"
+              id="lang-japanese"
+              class="lang"
+              onchange="onLanguageChanged(this)"
+              name="lang"
+              value="ja"
+            />
+            <label for="lang-japanese">日本語</label>
+          </div>
+        </fieldset>
+
+        <div id="result-wrapper">
+          <div>
+            <select
+              class="select"
+              name="eras"
+              id="eras"
+              onchange="onEraChanged(this)"
+            >
+              <option value="meiji"></option>
+              <option value="taisho"></option>
+              <option value="showa"></option>
+              <option value="heisei"></option>
+              <option value="reiwa"></option>
+            </select>
+
+            <select
+              class="select"
+              name="select-year"
+              id="select-year"
+              onchange="onYearChanged(this)"
+            ></select>
+            <label for="select-year" id="select-year-label"></label>
+          </div>
+          <div id="calculation-hint">123</div>
+          <span id="calculated-year"></span>
+        </div>
+      </div>
+    </div>
+  </body>
+  <script>
+    const ERAS = {
+      MEIJI: "meiji",
+      TAISHO: "taisho",
+      SHOWA: "showa",
+      HEISEI: "heisei",
+      REIWA: "reiwa",
+    };
+    const LANG = {
+      RU: "ru",
+      EN: "en",
+      JA: "ja",
+    };
+
+    const data = {
+      [LANG.RU]: {
+        eras: {
+          [ERAS.MEIJI]: "Мэйдзи",
+          [ERAS.TAISHO]: "Тайсё",
+          [ERAS.SHOWA]: "Сёва",
+          [ERAS.HEISEI]: "Хэйсэй",
+          [ERAS.REIWA]: "Рэйва",
+        },
+      },
+      [LANG.EN]: {
+        eras: {
+          [ERAS.MEIJI]: "Meiji",
+          [ERAS.TAISHO]: "Taishō",
+          [ERAS.SHOWA]: "Shōwa",
+          [ERAS.HEISEI]: "Heisei",
+          [ERAS.REIWA]: "Reiwa",
+        },
+      },
+      [LANG.JA]: {
+        eras: {
+          [ERAS.MEIJI]: "明治",
+          [ERAS.TAISHO]: "大正",
+          [ERAS.SHOWA]: "昭和",
+          [ERAS.HEISEI]: "平成",
+          [ERAS.REIWA]: "令和",
+        },
+      },
+    };
+
+    const eras = {
+      [ERAS.MEIJI]: {
+        from: 1867,
+        to: 1912,
+      },
+      [ERAS.TAISHO]: {
+        from: 1912,
+        to: 1926,
+      },
+      [ERAS.SHOWA]: {
+        from: 1926,
+        to: 1989,
+      },
+      [ERAS.HEISEI]: {
+        from: 1989,
+        to: 2019,
+      },
+      [ERAS.REIWA]: {
+        from: 2019,
+        to: NaN,
+      },
+    };
+
+    const nodes = {
+      eras: document.getElementById("eras"),
+      year: document.getElementById("select-year"),
+      calculatedYear: document.getElementById("calculated-year"),
+      calculationHint: document.getElementById("calculation-hint"),
+    };
+
+    const currentYear = new Date().getFullYear();
+    let selectedEra = null;
+    let selectedLang = null;
+
+    const getLanguageNode = () => {
+      return [...document.querySelectorAll(".lang")].find(
+        (item) => item.checked
+      );
+    };
+
+    const numberInJapanese = (num) => {
+      if (num === 0) return "零";
+      if (num < 0 || num > 9999) return "範囲外";
+
+      const digits = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+      const units = ["", "十", "百", "千"];
+
+      let result = "";
+      let temp = num;
+
+      for (let i = 3; i >= 0; i--) {
+        const digit = Math.floor(temp / Math.pow(10, i));
+        if (digit > 0) {
+          // Особые случаи для 1 в разрядах десятков, сотен, тысяч
+          if ((i === 1 || i === 2 || i === 3) && digit === 1) {
+            result += units[i];
+          } else {
+            result += digits[digit] + units[i];
+          }
+        }
+        temp %= Math.pow(10, i);
+      }
+
+      return result;
+    };
+
+    const onLanguageChanged = (selectedLangNode) => {
+      if (!selectedLangNode) {
+        alert("No language was selected");
+        return;
+      }
+
+      selectedLang = selectedLangNode.value;
+      var langInfo = data[selectedLang];
+      if (!langInfo) {
+        alert("Language info for language was not found");
+        return;
+      }
+
+      for (var opt of nodes.eras.options) {
+        opt.innerText = langInfo.eras[opt.value];
+      }
+      onEraChanged(nodes.eras);
+    };
+
+    const onEraChanged = (erasSelect) => {
+      selectedEra = eras[erasSelect.value];
+
+      if (!selectedEra) {
+        alert("Era not found");
+        return;
+      }
+
+      nodes.year.options.length = 0;
+
+      var total = (selectedEra.to || currentYear) - selectedEra.from + 1;
+
+      for (var i = 1; i <= total; ++i) {
+        var opt = document.createElement("option");
+        opt.value = i;
+        opt.innerHTML =
+          selectedLang === LANG.JA ? `${numberInJapanese(i)} (${i})` : i;
+        nodes.year.appendChild(opt);
+      }
+
+      onYearChanged(nodes.year);
+    };
+
+    const onYearChanged = (yearsSelect) => {
+      var eraYear = +yearsSelect.value;
+
+      if (Number.isNaN(eraYear)) {
+        alert("Year is wrong");
+        return;
+      }
+
+      nodes.calculatedYear.innerText = String(selectedEra.from + eraYear - 1);
+      nodes.calculationHint.innerText = `${selectedEra.from} + ${eraYear} - 1`;
+    };
+
+    const init = () => {
+      onEraChanged(nodes.eras);
+      onLanguageChanged(getLanguageNode());
+    };
+  </script>
+</html>
