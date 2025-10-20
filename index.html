@@ -94,7 +94,7 @@
               class="lang"
               value="ru"
               name="lang"
-              onchange="onLanguageChanged(this)"
+              onchange="viewModel.OnLanguageChanged(this)"
               checked
             />
             <label for="lang-russian">Русский</label>
@@ -105,7 +105,7 @@
               type="radio"
               id="lang-hepburn"
               class="lang"
-              onchange="onLanguageChanged(this)"
+              onchange="viewModel.OnLanguageChanged(this)"
               name="lang"
               value="en"
             />
@@ -117,7 +117,7 @@
               type="radio"
               id="lang-japanese"
               class="lang"
-              onchange="onLanguageChanged(this)"
+              onchange="viewModel.OnLanguageChanged(this)"
               name="lang"
               value="ja"
             />
@@ -131,7 +131,7 @@
               class="select"
               name="eras"
               id="eras"
-              onchange="onEraChanged(this)"
+              onchange="viewModel.OnEraChanged(this)"
             >
               <option value="meiji"></option>
               <option value="taisho"></option>
@@ -144,7 +144,7 @@
               class="select"
               name="select-year"
               id="select-year"
-              onchange="onYearChanged(this)"
+              onchange="viewModel.OnYearChanged(this)"
             ></select>
             <label for="select-year" id="select-year-label"></label>
           </div>
@@ -218,26 +218,8 @@
       },
       [ERAS.REIWA]: {
         from: 2019,
-        to: NaN,
+        to: new Date().getFullYear(),
       },
-    };
-
-    const nodes = {
-      eras: document.getElementById("eras"),
-      year: document.getElementById("select-year"),
-      calculatedYear: document.getElementById("calculated-year"),
-      calculationHint: document.getElementById("calculation-hint"),
-      dateDescription: document.getElementById("date-description"),
-    };
-
-    const currentYear = new Date().getFullYear();
-    let selectedEraName = null;
-    let selectedLangCode = null;
-
-    const getLanguageNode = () => {
-      return [...document.querySelectorAll(".lang")].find(
-        (item) => item.checked
-      );
     };
 
     const numberInJapanese = (num) => {
@@ -267,70 +249,216 @@
       return result;
     };
 
-    const onLanguageChanged = (selectedLangNode) => {
-      if (!selectedLangNode) {
-        alert("No language was selected");
-        return;
+    class Model {
+      constructor(year, era, lang) {
+        this.setYear(year);
+        this.setEra(era);
+        this.setLang(lang);
       }
 
-      selectedLangCode = selectedLangNode.value;
-      var langInfo = data[selectedLangCode];
-      if (!langInfo) {
-        alert("Language info for language was not found");
-        return;
+      static tryFromRaw(raw) {
+        try {
+          var model = new Model(raw.year, raw.era, raw.lang);
+          return model;
+        } catch {
+          return null;
+        }
       }
 
-      for (var opt of nodes.eras.options) {
-        opt.innerText = langInfo.eras[opt.value];
-      }
-      onEraChanged(nodes.eras);
-    };
-
-    const onEraChanged = (erasSelect) => {
-      selectedEraName = erasSelect.value;
-      var selectedEra = eras[selectedEraName];
-
-      if (!selectedEra) {
-        alert("Era not found");
-        return;
+      setYear(rawYear) {
+        var year = +rawYear;
+        if (Number.isNaN(year)) {
+          throw new Error("year is not a number");
+        }
+        this.year = year;
       }
 
-      nodes.year.options.length = 0;
-
-      var total = (selectedEra.to || currentYear) - selectedEra.from + 1;
-
-      for (var i = 1; i <= total; ++i) {
-        var opt = document.createElement("option");
-        opt.value = i;
-        opt.innerHTML =
-          selectedLangCode === LANG.JA ? `${numberInJapanese(i)} (${i})` : i;
-        nodes.year.appendChild(opt);
+      setEra(era) {
+        if (!Object.values(ERAS).includes(era)) {
+          throw new Error("era not found");
+        }
+        this.era = era;
       }
 
-      onYearChanged(nodes.year);
-    };
-
-    const onYearChanged = (yearsSelect) => {
-      var selectedEra = eras[selectedEraName];
-      var eraYear = +yearsSelect.value;
-
-      if (Number.isNaN(eraYear)) {
-        alert("Year is wrong");
-        return;
+      get eraInfo() {
+        return eras[this.era];
       }
 
-      nodes.calculatedYear.innerText = String(selectedEra.from + eraYear - 1);
-      nodes.calculationHint.innerText =
-        eraYear === 1 ? "" : `${selectedEra.from} + ${eraYear} - 1`;
+      get eraName() {
+        return data[this.lang].eras[this.era];
+      }
 
-      nodes.dateDescription.innerText = `${
-        data[LANG.JA].eras[selectedEraName]
-      }${numberInJapanese(eraYear)}年`;
-    };
+      get eraNameJpn() {
+        return data[LANG.JA].eras[this.era];
+      }
+
+      setLang(lang) {
+        if (!data[lang]) {
+          throw new Error(`language "${lang}" not found`);
+        }
+        this.lang = lang;
+      }
+
+      get langInfo() {
+        return data[this.lang];
+      }
+
+      get yearsInCurrentEra() {
+        return this.eraInfo.to - this.eraInfo.from + 1;
+      }
+    }
+
+    class View {
+      constructor() {
+        this.eras = document.getElementById("eras");
+        this.year = document.getElementById("select-year");
+        this.calculatedYear = document.getElementById("calculated-year");
+        this.calculationHint = document.getElementById("calculation-hint");
+        this.dateDescription = document.getElementById("date-description");
+        this.languages = Array.from(document.querySelectorAll(".lang"));
+      }
+
+      getSelectedLanguageCode() {
+        return this.languages.find((item) => item.checked);
+      }
+
+      setSelectedLanguage(lang) {
+        this.languages.find((item) => item.value === lang).checked = true;
+      }
+
+      setSelectedEra(era) {
+        this.eras.value = era;
+      }
+
+      localizeErasOptions(erasMapping) {
+        for (var opt of this.eras.options) {
+          opt.innerText = erasMapping[opt.value];
+        }
+      }
+
+      setYearsKanji(kanji) {
+        for (var opt of this.year.options) {
+          opt.innerText = kanji
+            ? this.localizeYearNumber(+opt.value)
+            : opt.value;
+        }
+      }
+
+      localizeYearNumber(year) {
+        return `${numberInJapanese(year)} (${year})`;
+      }
+
+      createYearsOptions(totalYears, isKanji) {
+        if (this.year.options.length) {
+          this.year.options.length = 0;
+        }
+
+        for (var i = 1; i <= totalYears; ++i) {
+          var opt = document.createElement("option");
+          opt.value = i;
+          opt.innerText = isKanji ? this.localizeYearNumber(i) : i;
+          this.year.appendChild(opt);
+        }
+      }
+
+      getSelectedYear() {
+        return +this.year.value;
+      }
+
+      setYear(eraFrom, eraName, year) {
+        if (this.year.value !== String(year)) {
+          this.year.value = String(year);
+        }
+        this.calculatedYear.innerText = String(eraFrom + year - 1);
+        this.calculationHint.innerText =
+          year === 1 ? "" : `${eraFrom} + ${year} - 1`;
+        this.dateDescription.innerText = `${eraName}${numberInJapanese(
+          year
+        )}年`;
+      }
+    }
+
+    class ViewModel {
+      constructor(model, view) {
+        this.model = model;
+        this.view = view;
+      }
+
+      get isJapanese() {
+        return this.model.lang === LANG.JA;
+      }
+
+      OnLanguageChanged(selectedLanguageNode) {
+        var langCode = selectedLanguageNode.value;
+        this.model.setLang(langCode);
+        this.view.localizeErasOptions(this.model.langInfo.eras);
+        this.view.setYearsKanji(this.isJapanese);
+        this.modelToHistory();
+      }
+
+      OnEraChanged(selectedEraNode) {
+        var era = selectedEraNode.value;
+        this.model.setEra(era);
+        this.updateEra(era);
+        this.updateYear();
+        this.modelToHistory();
+      }
+
+      updateEra(era) {
+        this.view.createYearsOptions(
+          this.model.yearsInCurrentEra,
+          this.isJapanese
+        );
+      }
+
+      OnYearChanged(selectedYearNode) {
+        this.model.setYear(selectedYearNode.value);
+        this.updateYear();
+        this.modelToHistory();
+      }
+
+      updateYear() {
+        this.view.setYear(
+          this.model.eraInfo.from,
+          this.model.eraNameJpn,
+          this.model.year
+        );
+      }
+
+      modelToHistory() {
+        var url = new URL(window.location);
+        for (var key in this.model) {
+          url.searchParams.set(key, this.model[key]);
+        }
+        history.pushState({}, "", url);
+      }
+
+      init() {
+        this.view.setSelectedLanguage(this.model.lang);
+        this.view.setSelectedEra(this.model.era);
+        this.OnLanguageChanged(this.view.getSelectedLanguageCode());
+        this.updateEra(this.model.era);
+        this.updateYear();
+      }
+    }
+
+    var viewModel = null;
 
     const init = () => {
-      onEraChanged(nodes.eras);
-      onLanguageChanged(getLanguageNode());
+      var initParams = Object.fromEntries(new URLSearchParams(location.search));
+      var model;
+      if (Object.keys(initParams).length) {
+        model = Model.tryFromRaw(initParams);
+      }
+
+      if (!model) {
+        model = new Model(1, ERAS.MEIJI, LANG.RU);
+      }
+
+      var view = new View();
+
+      viewModel = new ViewModel(model, view);
+      viewModel.init();
     };
   </script>
 </html>
